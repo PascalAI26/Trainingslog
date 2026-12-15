@@ -1,5 +1,5 @@
 /* Service Worker: macht die App offline nutzbar. Bei jeder neuen Version VERSION erhöhen. */
-var VERSION='trainingslog-v2';
+var VERSION='trainingslog-v3';
 var FILES=['./','./index.html','./manifest.webmanifest','./icon-192.png','./icon-512.png','./icon-maskable-512.png','./apple-touch-icon.png'];
 self.addEventListener('install',function(e){
   e.waitUntil(caches.open(VERSION).then(function(c){return c.addAll(FILES)}).then(function(){return self.skipWaiting()}));
@@ -11,7 +11,7 @@ self.addEventListener('fetch',function(e){
   var r=e.request;
   if(r.method!=='GET'||new URL(r.url).origin!==location.origin)return;
   /* Netz zuerst (damit Updates ankommen), sonst aus dem Cache */
-  e.respondWith(fetch(r).then(function(res){
+  e.respondWith(fetch(r,{cache:'no-cache'}).then(function(res){
     var copy=res.clone();caches.open(VERSION).then(function(c){c.put(r,copy)});return res;
   }).catch(function(){return caches.match(r).then(function(m){return m||caches.match('./index.html')})}));
 });

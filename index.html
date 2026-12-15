@@ -143,7 +143,7 @@ nav button span{font-size:20px}
 .tinfo{margin-top:10px;padding:10px 12px;border-radius:12px;background:var(--card2);font-size:15px;line-height:1.5}
 .tinfo span{color:var(--mut);font-size:13px}
 .b-note{font-size:13px;color:var(--mut);display:block}
-.b-fig{background:#e9edf3;border-radius:18px;padding:8px;margin:10px 0}
+.b-fig{background:#171b23;border:1px solid var(--line);border-radius:18px;padding:8px;margin:10px 0}
 .b-fig svg{display:block;width:100%;max-width:330px;margin:0 auto;height:auto}
 .b-in{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:10px 0}
 .b-in label{display:flex;flex-direction:column;gap:5px;font-size:12px;color:var(--mut)}
@@ -581,25 +581,25 @@ function figSVG(){
    '<path id="fArm" d="M100 100C84 98 72 110 70 130C68 150 66 165 64 178C62 192 58 215 52 240C50 252 46 262 44 270C38 278 36 292 40 302C46 306 54 300 58 290C62 280 64 268 66 258C72 238 78 214 82 192C84 176 86 160 90 146L100 130Z"/>'+
    '<path id="fLeg" d="M106 270C98 300 98 335 104 372C100 395 96 420 102 448C104 470 104 482 104 492L90 506C88 513 94 518 108 518L128 518C136 516 136 508 130 502L128 494C128 470 130 450 130 430C132 410 134 390 136 372C140 340 146 310 150 292L150 272Z"/>'+
    '</defs>'+
-   '<g fill="#111">'+
+   '<g fill="#d9dee7">'+
    '<ellipse cx="150" cy="38" rx="20" ry="26"/>'+
    '<path d="M138 60L139 86C125 92 110 96 98 104C92 130 104 158 112 178C116 195 114 205 114 216C112 236 104 246 104 262L106 280L194 280L196 262C196 246 188 236 186 216C186 205 184 195 188 178C196 158 208 130 202 104C190 96 175 92 161 86L162 60Z"/>'+
    '<use href="#fArm"/><use href="#fArm" transform="matrix(-1 0 0 1 300 0)"/>'+
    '<use href="#fLeg"/><use href="#fLeg" transform="matrix(-1 0 0 1 300 0)"/>'+
    '</g>'+
-   '<g fill="none" stroke="#434a58" stroke-width="2.5" stroke-linecap="round">'+
+   '<g fill="none" stroke="#8d97a8" stroke-width="2.5" stroke-linecap="round">'+
    '<path d="M126 100Q150 108 174 100"/><path d="M114 148Q150 172 186 148"/><path d="M150 124V204"/>'+
    '<path d="M137 186H163M137 201H163M138 216H162"/><path d="M118 322Q124 335 128 345M182 322Q176 335 172 345"/>'+
    '<path d="M110 372Q120 380 130 372M170 372Q180 380 190 372"/></g>';
   BM.forEach(function(m){
     var p=HOT[m.k],has=bhist(m.k).length>0,on=m.k===bsel;
     s+='<g data-act="bsel" data-k="'+m.k+'" style="cursor:pointer"><circle cx="'+p[0]+'" cy="'+p[1]+'" r="21" fill="transparent"/>'+
-      '<circle cx="'+p[0]+'" cy="'+p[1]+'" r="'+(on?15:12)+'" fill="'+(has?'#22c55e':'#fff')+'" stroke="'+(on?'#f97316':has?'#fff':'#64748b')+'" stroke-width="'+(on?5:3)+'"/>';
-    if(m.k==='weight')s+='<text x="'+p[0]+'" y="'+(p[1]+4)+'" text-anchor="middle" font-size="11" font-weight="800" fill="'+(has?'#052e16':'#111')+'" style="pointer-events:none">kg</text>';
+      '<circle cx="'+p[0]+'" cy="'+p[1]+'" r="'+(on?15:12)+'" fill="'+(has?'#22c55e':'#2a303c')+'" stroke="'+(on?'#f97316':has?'#fff':'#e5e7eb')+'" stroke-width="'+(on?5:3)+'"/>';
+    if(m.k==='weight')s+='<text x="'+p[0]+'" y="'+(p[1]+4)+'" text-anchor="middle" font-size="11" font-weight="800" fill="'+(has?'#052e16':'#e5e7eb')+'" style="pointer-events:none">kg</text>';
     s+='</g>';
   });
   var sp=HOT[bsel],lx=Math.max(48,Math.min(252,sp[0])),nm=bmOf(bsel).n;
-  s+='<text x="'+lx+'" y="'+(sp[1]-24)+'" text-anchor="middle" font-size="14" font-weight="800" fill="#111" stroke="#e9edf3" stroke-width="5" paint-order="stroke" style="pointer-events:none">'+esc(nm)+'</text></svg>';
+  s+='<text x="'+lx+'" y="'+(sp[1]-24)+'" text-anchor="middle" font-size="14" font-weight="800" fill="#fff" stroke="#0f1115" stroke-width="5" paint-order="stroke" style="pointer-events:none">'+esc(nm)+'</text></svg>';
   return s;
 }
 function statHTML(){
@@ -938,6 +938,7 @@ document.addEventListener('change',function(ev){
 
 /* ---------- Backup ---------- */
 var BK_KEY='gymlog.lastbackup';
+var APP_VERSION='2026-12-15-c';
 function lastBackup(){try{return localStorage.getItem(BK_KEY)||''}catch(e){return ''}}
 function markBackup(){try{localStorage.setItem(BK_KEY,todayStr())}catch(e){}}
 function daysSince(d){return Math.round((parse(todayStr())-parse(d))/864e5)}
@@ -957,6 +958,7 @@ function openSheet(){
    '<h2 style="margin-top:18px;font-size:17px">Wiederherstellen</h2>'+
    '<textarea id="bk" spellcheck="false" placeholder="Sicherung hier einfügen …"></textarea>'+
    '<div class="row"><label>Datei laden<input type="file" id="bFile" accept=".json,application/json" hidden></label><button id="bImp">Aus Textfeld wiederherstellen</button></div>'+
+   '<p class="b-note" style="margin-top:14px">App-Version '+APP_VERSION+'</p>'+
    '<div class="row"><button id="bClose">Schließen</button></div>';
   var ta=document.getElementById('bk');
   function data(){return JSON.stringify(Object.assign({},state,{supp:spItems}))}
