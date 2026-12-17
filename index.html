@@ -317,6 +317,18 @@ function hintHTML(ei){
   if(!last)return key(e.n)?'<span>Noch keine Vorgänger-Einträge.</span>':'<span>Name eintippen oder aus Liste wählen.</span>';
   return '<span>Letztes Mal ('+shortD(last.date)+'): '+last.sets.map(function(s){return esc(s.w||'0')+'×'+esc(s.r||'0')}).join(' · ')+'</span><button data-act="copylast" data-e="'+ei+'">Übernehmen</button>';
 }
+/* ---------- Vorlagen (Presets) ---------- */
+var preEdit=false;
+function presets(){if(!Array.isArray(state.pre))state.pre=[];return state.pre}
+function presetHTML(w){
+  var P=presets(),named=w.ex.filter(function(e){return key(e.n)}).length,h='<div class="card" style="margin-top:12px"><div class="lbl" style="margin:0 0 8px">📋 Vorlagen</div>';
+  if(!P.length)h+='<div class="hint"><span>Noch keine Vorlage. Trage Übungen ein, benenne den Trainingstag (z. B. „Beine“) und tippe auf „Als Vorlage speichern“.</span></div>';
+  else h+='<div class="chips" style="margin-top:0">'+P.map(function(p,i){return '<button class="chip" data-act="preload" data-i="'+i+'">'+esc(p.n)+' · '+p.ex.length+'</button>'}).join('')+'</div><div class="hint"><span>Tippen lädt die Übungen in diesen Tag (nichts wird überschrieben).</span></div>';
+  if(w.ex.length)h+='<button class="add" data-act="presave">💾 Als Vorlage speichern'+((w.day||'').trim()?' („'+esc((w.day||'').trim())+'“)':'')+'</button><button class="add" data-act="prelast">⚡ Alle Werte vom letzten Mal übernehmen</button>';
+  if(P.length)h+='<button class="add" data-act="preedit">'+(preEdit?'Fertig':'✏️ Vorlagen verwalten')+'</button>';
+  if(preEdit)P.forEach(function(p,i){h+='<div class="hint" style="align-items:flex-start"><span><b>'+esc(p.n)+'</b><br>'+p.ex.map(function(x){return esc(x.n)}).join(', ')+'</span><button data-act="predel" data-i="'+i+'">Löschen</button></div>'});
+  return h+'</div>';
+}
 function renderTrain(){
   var w=state.w[sel]||{day:'',ex:[]},t=todayStr();
   var h='';
@@ -334,6 +346,7 @@ function renderTrain(){
    '<button class="add" style="margin-top:0" data-act="estbrk">⚡ Pausen schätzen (Sätze × '+fn(pps())+' min)</button>'+
    '<div class="b-in" style="margin-top:10px"><label><span>Pause je Satz (Min)</span><input inputmode="decimal" data-f="pps" value="'+esc(state.pps||'2,5')+'"></label><label><span>Oder Dauer direkt (Min)</span><input inputmode="numeric" data-f="dur" placeholder="optional" value="'+esc(w.dur||'')+'"></label></div>'+
    '<div class="tinfo" id="tinfo">'+timeSumHTML(w)+'</div></div>';
+  h+=presetHTML(w);
   h+='<div class="lbl">Übungen</div>';
   if(!w.ex.length)h+='<div class="empty">Noch nichts eingetragen.<br>Tippe auf „Übung hinzufügen“.</div>';
   w.ex.forEach(function(e,ei){
@@ -883,6 +896,40 @@ document.addEventListener('click',function(ev){
   if(a==='wk'){sel=addDays(sel,+b.dataset.n);render();return}
   if(a==='mon'){var d=parse(hm);d.setMonth(d.getMonth()+(+b.dataset.n));hm=fmt(d);render();return}
   if(a==='metric'){prog.metric=b.dataset.v;render();return}
+  if(a==='preload'){
+    var pr=presets()[+b.dataset.i];if(!pr)return;
+    var pw=ensure();pw.ex=pw.ex.filter(function(e){return key(e.n)||e.s.some(function(s){return num(s.r)>0||num(s.w)>0})});
+    var added=0;
+    pr.ex.forEach(function(x){
+      if(pw.ex.some(function(e){return key(e.n)===key(x.n)}))return;
+      var lp=lastBefore(x.n,sel),cnt=Math.max(1,lp?lp.sets.length:(x.s||3)),ss=[];
+      for(var q=0;q<cnt;q++)ss.push({w:'',r:''});
+      pw.ex.push({n:x.n,s:ss});added++;
+    });
+    if(!(pw.day||'').trim())pw.day=pr.n;
+    save();render();toast(added?added+' Übung'+(added>1?'en':'')+' aus „'+pr.n+'“ geladen':'Alle Übungen sind schon eingetragen');return;
+  }
+  if(a==='presave'){
+    var sw=state.w[sel],nm=((sw&&sw.day)||'').trim();
+    if(!nm){toast('Erst oben den Trainingstag benennen, z. B. „Beine“');return}
+    var exs=sw.ex.filter(function(e){return key(e.n)}).map(function(e){return {n:e.n.trim(),s:e.s.length}});
+    if(!exs.length){toast('Keine Übungen zum Speichern');return}
+    var P2=presets(),pi=-1;P2.forEach(function(p,i){if(key(p.n)===key(nm))pi=i});
+    var doSave=function(){if(pi>=0)P2[pi]={n:nm,ex:exs};else P2.push({n:nm,ex:exs});save();render();toast('Vorlage „'+nm+'“ gespeichert ('+exs.length+' Übungen)')};
+    if(pi>=0)arm(b,'„'+nm+'“ überschreiben? Nochmal tippen',doSave);else doSave();
+    return;
+  }
+  if(a==='prelast'){
+    var lw=state.w[sel],cn=0;if(!lw)return;
+    lw.ex.forEach(function(e){
+      if(!key(e.n)||e.s.some(function(s){return num(s.r)>0||num(s.w)>0}))return;
+      var l2=lastBefore(e.n,sel);if(!l2)return;
+      e.s=l2.sets.map(function(s){return {w:s.w,r:s.r}});cn++;
+    });
+    save();render();toast(cn?'Werte bei '+cn+' Übung'+(cn>1?'en':'')+' übernommen':'Nichts zu übernehmen');return;
+  }
+  if(a==='preedit'){preEdit=!preEdit;render();return}
+  if(a==='predel'){var di=+b.dataset.i;arm(b,'Sicher?',function(){presets().splice(di,1);save();render()});return}
   if(a==='day'){var w=ensure();w.day=(w.day||'').trim()===b.dataset.v?'':b.dataset.v;prune(sel);save();render();return}
   if(a==='addex'){
     var w2=ensure();w2.ex.push({n:'',s:[{w:'',r:''}]});save();render();
@@ -939,7 +986,7 @@ document.addEventListener('change',function(ev){
 
 /* ---------- Backup ---------- */
 var BK_KEY='gymlog.lastbackup';
-var APP_VERSION='2026-12-15-d';
+var APP_VERSION='2026-12-17-a';
 function lastBackup(){try{return localStorage.getItem(BK_KEY)||''}catch(e){return ''}}
 function markBackup(){try{localStorage.setItem(BK_KEY,todayStr())}catch(e){}}
 function daysSince(d){return Math.round((parse(todayStr())-parse(d))/864e5)}
